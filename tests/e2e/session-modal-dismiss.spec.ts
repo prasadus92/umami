@@ -34,7 +34,7 @@ test.describe('SessionModal outside-click dismissal', () => {
   const websiteId = uuid();
 
   test.beforeEach(async ({ page, request }) => {
-    auth = await loginPage(page, request);
+    auth = await loginPage(page);
     await createWebsite(request, auth, websiteId);
     // The modal opens purely from the `session` query param, so a random id is
     // enough to render it — no seeded session data required.

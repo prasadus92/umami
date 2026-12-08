@@ -15,7 +15,7 @@ async function openSettings(page: Page, name: string) {
 
 test.describe('Website tests', () => {
   test('adds a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const auth = await loginPage(page);
 
     await page.goto('/websites');
     await page.getByRole('button', { name: /Add website/i }).click();
@@ -37,7 +37,7 @@ test.describe('Website tests', () => {
   });
 
   test('edits a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const auth = await loginPage(page);
 
     await addWebsite(request, auth, 'Update test', 'updatetest.com');
     await page.goto('/websites');
@@ -61,7 +61,7 @@ test.describe('Website tests', () => {
   });
 
   test('deletes a website', async ({ page, request }) => {
-    const auth = await loginPage(page, request);
+    const auth = await loginPage(page);
 
     await addWebsite(request, auth, 'Delete test', 'deletetest.com');
     await page.goto('/websites');

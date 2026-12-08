@@ -19,8 +19,8 @@ async function openRowAction(page: Page, action: 'edit' | 'delete') {
 test.describe('User tests', () => {
   test.describe.configure({ mode: 'serial' });
 
-  test.beforeEach(async ({ page, request }) => {
-    await loginPage(page, request);
+  test.beforeEach(async ({ page }) => {
+    await loginPage(page);
     await page.goto('/admin/users');
   });
 
