@@ -11,8 +11,7 @@ const operation1 = defineOperation({
   operation: {
     operationId: 'logout',
     summary: 'Log out',
-    description:
-      'Ends the current authentication session by removing its stored token when Redis-backed sessions are enabled.',
+    description: 'Ends the current session and clears its cookie.',
     tags: ['Authentication'],
     responses: {
       '200': {

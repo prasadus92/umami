@@ -1,7 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { createSessionToken } from '@/lib/auth';
+import { createSession, endUserSessions } from '@/lib/auth-server';
 import { checkPassword, hashPassword } from '@/lib/password';
-import redis from '@/lib/redis';
 import { parseRequest } from '@/lib/request';
 import { getUser, updateUser } from '@/queries/prisma/user';
 import { POST } from './route';
@@ -15,15 +14,9 @@ vi.mock('@/queries/prisma/user', () => ({
   updateUser: vi.fn(),
 }));
 
-vi.mock('@/lib/auth', () => ({
-  createSessionToken: vi.fn(),
-}));
-
-vi.mock('@/lib/redis', () => ({
-  default: {
-    enabled: false,
-    client: { del: vi.fn() },
-  },
+vi.mock('@/lib/auth-server', () => ({
+  createSession: vi.fn(),
+  endUserSessions: vi.fn(),
 }));
 
 vi.mock('@/lib/password', () => ({
@@ -36,11 +29,8 @@ const getUserMock = vi.mocked(getUser);
 const updateUserMock = vi.mocked(updateUser);
 const checkPasswordMock = vi.mocked(checkPassword);
 const hashPasswordMock = vi.mocked(hashPassword);
-const createSessionTokenMock = vi.mocked(createSessionToken);
-const redisMock = redis as unknown as {
-  enabled: boolean;
-  client: { del: ReturnType<typeof vi.fn> };
-};
+const createSessionMock = vi.mocked(createSession);
+const endUserSessionsMock = vi.mocked(endUserSessions);
 
 beforeEach(() => {
   parseRequestMock.mockReset();
@@ -48,14 +38,13 @@ beforeEach(() => {
   updateUserMock.mockReset();
   checkPasswordMock.mockReset();
   hashPasswordMock.mockReset();
-  createSessionTokenMock.mockReset();
-  redisMock.enabled = false;
-  redisMock.client.del.mockReset();
+  createSessionMock.mockReset();
+  endUserSessionsMock.mockReset();
 });
 
-function mockSuccessfulChange(auth: Record<string, unknown> = {}) {
+function mockSuccessfulChange() {
   parseRequestMock.mockResolvedValue({
-    auth: { user: { id: 'admin-user' }, ...auth },
+    auth: { user: { id: 'admin-user' } },
     body: { currentPassword: 'umami', newPassword: 'new-password' },
     error: undefined,
   } as any);
@@ -67,37 +56,32 @@ function mockSuccessfulChange(auth: Record<string, unknown> = {}) {
   checkPasswordMock.mockReturnValue(true);
   hashPasswordMock.mockReturnValue('new-password-hash');
   updateUserMock.mockResolvedValue({ id: 'admin-user' } as any);
-  createSessionTokenMock.mockResolvedValue('new-session-token');
+  createSessionMock.mockResolvedValue({
+    token: 'new-session-token',
+    headers: new Headers({ 'set-cookie': 'umami.session_token=signed; HttpOnly' }),
+  });
 }
 
 function changePassword() {
   return POST(new Request('http://localhost/api/me/password', { method: 'POST' }));
 }
 
-test('POST keeps the user signed in with a session bound to the new password', async () => {
-  // Changing the password invalidates every existing token, including the one used here.
+test('POST ends every session and keeps the user signed in with a new one', async () => {
+  // Changing the password ends every existing session, including the one used here.
   mockSuccessfulChange();
 
   const response = await changePassword();
 
-  expect(createSessionTokenMock).toHaveBeenCalledWith({
-    id: 'admin-user',
-    role: 'admin',
-    password: 'new-password-hash',
-  });
+  expect(endUserSessionsMock).toHaveBeenCalledWith('admin-user');
+  expect(createSessionMock).toHaveBeenCalledWith(expect.any(Request), 'admin-user');
+  expect(endUserSessionsMock.mock.invocationCallOrder[0]).toBeLessThan(
+    createSessionMock.mock.invocationCallOrder[0],
+  );
+  expect(response.headers.get('set-cookie')).toContain('umami.session_token=signed');
   await expect(response.json()).resolves.toMatchObject({
     id: 'admin-user',
     token: 'new-session-token',
   });
-});
-
-test('POST removes the replaced Redis session', async () => {
-  redisMock.enabled = true;
-  mockSuccessfulChange({ authKey: 'auth:old-session' });
-
-  await changePassword();
-
-  expect(redisMock.client.del).toHaveBeenCalledWith('auth:old-session');
 });
 
 test('POST does not issue a session when the current password is wrong', async () => {
@@ -107,7 +91,8 @@ test('POST does not issue a session when the current password is wrong', async (
   const response = await changePassword();
 
   expect(response.status).toBe(400);
-  expect(createSessionTokenMock).not.toHaveBeenCalled();
+  expect(endUserSessionsMock).not.toHaveBeenCalled();
+  expect(createSessionMock).not.toHaveBeenCalled();
   expect(updateUserMock).not.toHaveBeenCalled();
 });
 

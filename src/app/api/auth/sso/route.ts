@@ -1,9 +1,6 @@
-import { saveAuth } from '@/lib/auth';
-import { hash } from '@/lib/crypto';
-import redis from '@/lib/redis';
+import { createSession } from '@/lib/auth-server';
 import { parseRequest } from '@/lib/request';
-import { json, serverError } from '@/lib/response';
-import { getUser } from '@/queries/prisma';
+import { json } from '@/lib/response';
 
 export async function POST(request: Request) {
   const { auth, error } = await parseRequest(request);
@@ -12,12 +9,7 @@ export async function POST(request: Request) {
     return error();
   }
 
-  if (!redis.enabled) {
-    return serverError('Redis is disabled');
-  }
+  const { token, headers } = await createSession(request, auth.user.id, { dontRememberMe: true });
 
-  const user = await getUser(auth.user.id, { includePassword: true });
-  const token = await saveAuth({ userId: auth.user.id, pwd: hash(user.password) }, 86400);
-
-  return json({ user: auth.user, token });
+  return json({ user: auth.user, token }, headers);
 }

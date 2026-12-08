@@ -1,11 +1,10 @@
-import { saveAuth } from '@/lib/auth';
+import { createSession } from '@/lib/auth-server';
 import { PARTIAL_AUTH_TOKEN_TYPE, ROLES } from '@/lib/constants';
-import { hash, secret } from '@/lib/crypto';
+import { secret } from '@/lib/crypto';
 import { createSecureToken } from '@/lib/jwt';
 import { addTeamBillingStatus } from '@/lib/load';
 import { checkPassword, hasDefaultPassword } from '@/lib/password';
 import prisma from '@/lib/prisma';
-import redis from '@/lib/redis';
 import { parseRequest } from '@/lib/request';
 import { json, serviceUnavailable, unauthorized } from '@/lib/response';
 import { getTwoFactorConfigurationError, isTwoFactorConfigured } from '@/lib/two-factor/crypto';
@@ -55,30 +54,23 @@ export async function POST(request: Request) {
   const twoFactorSetup =
     !cloudMode && isTwoFactorConfigured() && !!(await getTwoFactorRequiredReason(id));
 
-  // Bind token to password hash so a password change invalidates old tokens.
-  const pwd = hash(user.password);
-  const session = { userId: id, role, pwd, ...(twoFactorSetup && { twoFactorSetup }) };
-
-  let token: string;
-
-  if (redis.enabled) {
-    token = await saveAuth(session);
-  } else {
-    token = createSecureToken(session, secret());
-  }
+  const { token, headers } = await createSession(request, id, { twoFactorSetup });
 
   const teams = await addTeamBillingStatus(await getAllUserTeams(id));
 
-  return json({
-    token,
-    user: {
-      id,
-      username,
-      role,
-      createdAt,
-      isAdmin: role === ROLES.admin,
-      passwordChangeRequired,
-      teams,
+  return json(
+    {
+      token,
+      user: {
+        id,
+        username,
+        role,
+        createdAt,
+        isAdmin: role === ROLES.admin,
+        passwordChangeRequired,
+        teams,
+      },
     },
-  });
+    headers,
+  );
 }

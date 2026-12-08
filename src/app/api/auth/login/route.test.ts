@@ -8,9 +8,8 @@ const mocks = vi.hoisted(() => ({
   findTwoFactorAuth: vi.fn(),
   createSecureToken: vi.fn(),
   secret: vi.fn(),
-  hash: vi.fn(),
   getAllUserTeams: vi.fn(),
-  saveAuth: vi.fn(),
+  createSession: vi.fn(),
   isTwoFactorConfigured: vi.fn(),
   getTwoFactorRequiredReason: vi.fn(),
   addTeamBillingStatus: vi.fn(),
@@ -45,18 +44,11 @@ vi.mock('@/lib/jwt', () => ({
 }));
 
 vi.mock('@/lib/crypto', () => ({
-  hash: mocks.hash,
   secret: mocks.secret,
 }));
 
-vi.mock('@/lib/auth', () => ({
-  saveAuth: mocks.saveAuth,
-}));
-
-vi.mock('@/lib/redis', () => ({
-  default: {
-    enabled: false,
-  },
+vi.mock('@/lib/auth-server', () => ({
+  createSession: mocks.createSession,
 }));
 
 vi.mock('@/lib/two-factor/crypto', () => ({
@@ -86,9 +78,8 @@ beforeEach(() => {
   mocks.findTwoFactorAuth.mockReset();
   mocks.createSecureToken.mockReset();
   mocks.secret.mockReset();
-  mocks.hash.mockReset();
   mocks.getAllUserTeams.mockReset();
-  mocks.saveAuth.mockReset();
+  mocks.createSession.mockReset();
   mocks.isTwoFactorConfigured.mockReset();
   mocks.getTwoFactorRequiredReason.mockReset();
   mocks.addTeamBillingStatus.mockReset();
@@ -109,9 +100,12 @@ beforeEach(() => {
   mocks.isTwoFactorConfigured.mockReturnValue(true);
   mocks.getTwoFactorRequiredReason.mockResolvedValue(null);
   mocks.addTeamBillingStatus.mockResolvedValue([]);
-  mocks.hash.mockReturnValue('pwd-fingerprint');
   mocks.secret.mockReturnValue('app-secret');
-  mocks.createSecureToken.mockReturnValue('full-auth-token');
+  mocks.createSecureToken.mockReturnValue('partial-auth-token');
+  mocks.createSession.mockResolvedValue({
+    token: 'session-token',
+    headers: new Headers({ 'set-cookie': 'umami.session_token=signed; HttpOnly' }),
+  });
 });
 
 test('POST returns a configuration error instead of partial auth when 2FA is enabled but unavailable', async () => {
@@ -120,6 +114,7 @@ test('POST returns a configuration error instead of partial auth when 2FA is ena
   const response = await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
 
   expect(mocks.createSecureToken).not.toHaveBeenCalled();
+  expect(mocks.createSession).not.toHaveBeenCalled();
   await expect(response.json()).resolves.toMatchObject({
     error: {
       code: 'two-factor-error-not-configured',
@@ -136,10 +131,9 @@ test('POST limits the session to 2FA setup when 2FA is required but not set up',
   const response = await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
 
   expect(mocks.getTwoFactorRequiredReason).toHaveBeenCalledWith('user-1');
-  expect(mocks.createSecureToken).toHaveBeenCalledWith(
-    { userId: 'user-1', role: 'admin', pwd: 'pwd-fingerprint', twoFactorSetup: true },
-    'app-secret',
-  );
+  expect(mocks.createSession).toHaveBeenCalledWith(expect.any(Request), 'user-1', {
+    twoFactorSetup: true,
+  });
   expect(response.status).toBe(200);
 });
 
@@ -148,10 +142,33 @@ test('POST issues an unrestricted session when 2FA is not required', async () =>
 
   await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
 
-  expect(mocks.createSecureToken).toHaveBeenCalledWith(
-    { userId: 'user-1', role: 'admin', pwd: 'pwd-fingerprint' },
-    'app-secret',
-  );
+  expect(mocks.createSession).toHaveBeenCalledWith(expect.any(Request), 'user-1', {
+    twoFactorSetup: false,
+  });
+});
+
+test('POST returns the session token and sets the session cookie', async () => {
+  // API clients send the token as a bearer token; the browser uses the cookie.
+  mocks.findTwoFactorAuth.mockResolvedValue(null);
+
+  const response = await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
+
+  expect(response.headers.get('set-cookie')).toContain('umami.session_token=signed');
+  await expect(response.json()).resolves.toMatchObject({
+    token: 'session-token',
+    user: { id: 'user-1', username: 'alice' },
+  });
+});
+
+test('POST does not issue a session before the 2FA step', async () => {
+  const response = await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
+
+  expect(mocks.createSession).not.toHaveBeenCalled();
+  expect(response.headers.get('set-cookie')).toBeNull();
+  await expect(response.json()).resolves.toEqual({
+    requiresTwoFactor: true,
+    partialToken: 'partial-auth-token',
+  });
 });
 
 test('POST tells the seeded administrator to change its initial password', async () => {
@@ -187,8 +204,7 @@ test('POST does not restrict the session when 2FA cannot be configured', async (
 
   await POST(new Request('http://localhost/api/auth/login', { method: 'POST' }));
 
-  expect(mocks.createSecureToken).toHaveBeenCalledWith(
-    { userId: 'user-1', role: 'admin', pwd: 'pwd-fingerprint' },
-    'app-secret',
-  );
+  expect(mocks.createSession).toHaveBeenCalledWith(expect.any(Request), 'user-1', {
+    twoFactorSetup: false,
+  });
 });

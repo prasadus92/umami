@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { endUserSessions } from '@/lib/auth-server';
 import { hashPassword } from '@/lib/password';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound, ok, unauthorized } from '@/lib/response';
@@ -77,6 +78,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   }
 
   const updated = await updateUser(userId, data);
+
+  if (data.password) {
+    await endUserSessions(userId);
+  }
 
   return json(updated);
 }

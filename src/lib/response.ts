@@ -1,11 +1,11 @@
 import { serializeError } from 'serialize-error';
 
-export function ok() {
-  return Response.json({ ok: true });
+export function ok(headers?: HeadersInit) {
+  return Response.json({ ok: true }, { headers });
 }
 
-export function json(data: Record<string, any> = {}) {
-  return Response.json(data);
+export function json(data: Record<string, any> = {}, headers?: HeadersInit) {
+  return Response.json(data, { headers });
 }
 
 export function badRequest(error?: Record<string, any>) {

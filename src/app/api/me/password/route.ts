@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { createSessionToken } from '@/lib/auth';
+import { createSession, endUserSessions } from '@/lib/auth-server';
 import { checkPassword, hashPassword } from '@/lib/password';
-import redis from '@/lib/redis';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound } from '@/lib/response';
 import { getUser, updateUser } from '@/queries/prisma/user';
@@ -35,12 +34,10 @@ export async function POST(request: Request) {
 
   const updated = await updateUser(userId, { password });
 
-  // The new password invalidates every existing session, so keep this user signed in with a new one.
-  const token = await createSessionToken({ id: userId, role: user.role, password });
+  // The new password ends every existing session, so keep this user signed in with a new one.
+  await endUserSessions(userId);
 
-  if (redis.enabled && auth.authKey) {
-    await redis.client.del(auth.authKey);
-  }
+  const { token, headers } = await createSession(request, userId);
 
-  return json({ ...updated, token });
+  return json({ ...updated, token }, headers);
 }

@@ -11,8 +11,7 @@ const operation1 = defineOperation({
   operation: {
     operationId: 'sso',
     summary: 'Create a single sign-on token',
-    description:
-      'Returns the authenticated user and a new token valid for 24 hours. Requires Redis-backed authentication.',
+    description: 'Returns the authenticated user and a new session token valid for 24 hours.',
     tags: ['Authentication'],
     responses: {
       '200': {
@@ -43,23 +42,6 @@ const operation1 = defineOperation({
                 message: 'Unauthorized.',
                 code: 'unauthorized',
                 status: 401,
-              },
-            },
-            schema: {
-              $ref: '#/components/schemas/ApiError',
-            },
-          },
-        },
-      },
-      '500': {
-        description: 'Server error.',
-        content: {
-          'application/json': {
-            example: {
-              error: {
-                message: 'Server error.',
-                code: 'server-error',
-                status: 500,
               },
             },
             schema: {

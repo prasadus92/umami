@@ -914,6 +914,131 @@ const operation2 = defineOperation({
                   },
                   description: 'API keys associated with the user.',
                 },
+                authSessions: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: {
+                        type: 'string',
+                        description: 'Unique identifier of the resource.',
+                      },
+                      userId: {
+                        type: 'string',
+                        description: 'ID of the associated user.',
+                      },
+                      createdAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was created.',
+                      },
+                      updatedAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was last updated.',
+                      },
+                      expiresAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the credential expires.',
+                      },
+                      token: {
+                        type: 'string',
+                      },
+                      ipAddress: {
+                        type: 'string',
+                      },
+                      userAgent: {
+                        type: 'string',
+                      },
+                      twoFactorSetup: {
+                        type: 'boolean',
+                      },
+                    },
+                    required: [
+                      'id',
+                      'userId',
+                      'createdAt',
+                      'updatedAt',
+                      'expiresAt',
+                      'token',
+                      'ipAddress',
+                      'userAgent',
+                      'twoFactorSetup',
+                    ],
+                  },
+                },
+                accounts: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      id: {
+                        type: 'string',
+                        description: 'Unique identifier of the resource.',
+                      },
+                      userId: {
+                        type: 'string',
+                        description: 'ID of the associated user.',
+                      },
+                      createdAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was created.',
+                      },
+                      updatedAt: {
+                        type: 'string',
+                        format: 'date-time',
+                        description: 'Date and time the record was last updated.',
+                      },
+                      password: {
+                        type: 'string',
+                        description: 'Password used to authenticate the account.',
+                      },
+                      accountId: {
+                        type: 'string',
+                      },
+                      providerId: {
+                        type: 'string',
+                      },
+                      accessToken: {
+                        type: 'string',
+                      },
+                      refreshToken: {
+                        type: 'string',
+                      },
+                      idToken: {
+                        type: 'string',
+                      },
+                      accessTokenExpiresAt: {
+                        type: 'string',
+                        format: 'date-time',
+                      },
+                      refreshTokenExpiresAt: {
+                        type: 'string',
+                        format: 'date-time',
+                      },
+                      scope: {
+                        type: 'string',
+                      },
+                    },
+                    required: [
+                      'id',
+                      'userId',
+                      'createdAt',
+                      'updatedAt',
+                      'password',
+                      'accountId',
+                      'providerId',
+                      'accessToken',
+                      'refreshToken',
+                      'idToken',
+                      'accessTokenExpiresAt',
+                      'refreshTokenExpiresAt',
+                      'scope',
+                    ],
+                  },
+                },
                 _count: {
                   type: 'object',
                   properties: {
@@ -960,6 +1085,12 @@ const operation2 = defineOperation({
                       type: 'number',
                       description: 'API keys associated with the user.',
                     },
+                    authSessions: {
+                      type: 'number',
+                    },
+                    accounts: {
+                      type: 'number',
+                    },
                   },
                   required: [
                     'websites',
@@ -974,6 +1105,8 @@ const operation2 = defineOperation({
                     'twoFactorOtpUseds',
                     'twoFactorRateLimit',
                     'apiKeys',
+                    'authSessions',
+                    'accounts',
                   ],
                 },
               },
@@ -996,6 +1129,8 @@ const operation2 = defineOperation({
                 'twoFactorBackupCodes',
                 'twoFactorOtpUseds',
                 'apiKeys',
+                'authSessions',
+                'accounts',
                 '_count',
               ],
             },
