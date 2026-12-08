@@ -107,6 +107,19 @@ model Verification {
   @@map("verification")
 }
 
+model SsoProvider {
+  id             String  @id() @map("sso_provider_id") @db.Uuid
+  issuer         String  @db.VarChar(2183)
+  oidcConfig     String? @map("oidc_config")
+  samlConfig     String? @map("saml_config")
+  userId         String? @map("user_id") @db.Uuid
+  providerId     String  @unique @map("provider_id") @db.VarChar(255)
+  organizationId String? @map("organization_id") @db.VarChar(255)
+  domain         String  @db.VarChar(255)
+
+  @@map("sso_provider")
+}
+
 model Session {
   id         String    @id() @map("session_id") @db.Uuid
   websiteId  String    @map("website_id") @db.Uuid
