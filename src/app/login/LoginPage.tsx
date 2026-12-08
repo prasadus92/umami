@@ -31,10 +31,10 @@ export function LoginPageWrapper({ children }: PropsWithChildren) {
   );
 }
 
-export function LoginPage() {
+export function LoginPage({ ssoName }: { ssoName?: string }) {
   return (
     <LoginPageWrapper>
-      <LoginForm />
+      <LoginForm ssoName={ssoName} />
     </LoginPageWrapper>
   );
 }

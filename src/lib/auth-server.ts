@@ -1,3 +1,4 @@
+import { sso } from '@better-auth/sso';
 import { type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { createAuthEndpoint } from 'better-auth/api';
@@ -8,10 +9,12 @@ import { z } from 'zod';
 import { AUTH_SESSION_TTL } from '@/lib/constants';
 import { secret, uuid } from '@/lib/crypto';
 import prisma from '@/lib/prisma';
+import { getSsoProvider, isSsoEnabled, resolveSsoUser } from '@/lib/sso';
 
 const log = debug('umami:auth-server');
 
 const BETTER_AUTH = 'better-auth';
+const BASE_PATH = process.env.basePath || '';
 
 // Umami checks passwords and 2FA itself, then calls this to issue the session.
 const umamiSession = {
@@ -45,15 +48,23 @@ const umamiSession = {
 } satisfies BetterAuthPlugin;
 
 function createAuth() {
+  const ssoProvider = isSsoEnabled() ? getSsoProvider() : null;
+
   return betterAuth({
     secret: secret(),
-    basePath: '/api/auth',
-    database: prismaAdapter(prisma.client, { provider: 'postgresql' }),
+    basePath: `${BASE_PATH}/api/auth`,
+    // Better Auth only fetches OIDC discovery from trusted origins.
+    trustedOrigins: ssoProvider ? [new URL(ssoProvider.oidcConfig.discoveryEndpoint).origin] : [],
+    database: prismaAdapter(prisma.client, { provider: 'postgresql', transaction: true }),
     user: {
       modelName: 'user',
       fields: {
         name: 'username',
         image: 'logoUrl',
+      },
+      additionalFields: {
+        role: { type: 'string', input: false },
+        password: { type: 'string', input: false, returned: false },
       },
     },
     session: {
@@ -65,8 +76,12 @@ function createAuth() {
         twoFactorSetup: { type: 'boolean', required: false, input: false },
       },
     },
+    onAPIError: {
+      errorURL: `${BASE_PATH}/login`,
+    },
     advanced: {
       cookiePrefix: 'umami',
+      trustedProxyHeaders: true,
       useSecureCookies: process.env.COOKIE_SECURE
         ? !['0', 'false'].includes(process.env.COOKIE_SECURE)
         : (process.env.CLOUD_URL || '').startsWith('https://'),
@@ -74,7 +89,11 @@ function createAuth() {
         generateId: () => uuid(),
       },
     },
-    plugins: [bearer(), umamiSession],
+    plugins: [
+      bearer(),
+      umamiSession,
+      ...(ssoProvider ? [sso({ defaultSSO: [ssoProvider], resolveUser: resolveSsoUser })] : []),
+    ],
   });
 }
 

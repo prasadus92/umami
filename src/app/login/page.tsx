@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getSsoName, isSsoEnabled } from '@/lib/sso';
 import { LoginPage } from './LoginPage';
 
 export const dynamic = 'force-dynamic';
@@ -8,7 +9,7 @@ export default async function () {
     return null;
   }
 
-  return <LoginPage />;
+  return <LoginPage ssoName={isSsoEnabled() ? getSsoName() : undefined} />;
 }
 
 export const metadata: Metadata = {

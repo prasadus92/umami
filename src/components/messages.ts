@@ -95,6 +95,7 @@ export const labels: Record<string, string> = {
   teamSettings: 'label.team-settings',
   analytics: 'label.analytics',
   login: 'label.login',
+  signInWith: 'label.sign-in-with',
   authorize: 'label.authorize',
   deny: 'label.deny',
   logout: 'label.logout',

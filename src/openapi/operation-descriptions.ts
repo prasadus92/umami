@@ -82,6 +82,16 @@ export const operationDescriptions: Record<string, OperationDescription> = {
     description:
       'Authenticates a user with a username and password. Users with two-factor authentication receive a short-lived partial token to complete sign-in.',
   },
+  'GET /api/auth/{all}': {
+    summary: 'Complete single sign-on',
+    description:
+      'Serves GET /api/auth/sso/callback/oidc, where the OpenID Connect provider returns after sign-in. Sets the session cookie and redirects. Returns 404 when single sign-on is off.',
+  },
+  'POST /api/auth/{all}': {
+    summary: 'Start single sign-on',
+    description:
+      'Serves POST /api/auth/sign-in/sso, which returns the URL to sign in with the OpenID Connect provider set by the SSO_* environment variables. Returns 404 when single sign-on is off.',
+  },
   'POST /api/auth/logout': {
     summary: 'Log out',
     description:

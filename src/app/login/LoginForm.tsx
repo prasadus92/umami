@@ -1,4 +1,5 @@
 import {
+  Button,
   Column,
   Form,
   FormButtons,
@@ -9,16 +10,20 @@ import {
   PasswordField,
   TextField,
 } from '@umami/react-zen';
-import { useRouter } from 'next/navigation';
-import { useMessages, useUpdateQuery } from '@/components/hooks';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useApi, useMessages, useUpdateQuery } from '@/components/hooks';
 import { Logo } from '@/components/svg';
 import { consumeReturnUrl } from '@/lib/return-url';
+import { SSO_PROVIDER_ID } from '@/lib/sso';
 import { setUser } from '@/store/app';
 
-export function LoginForm() {
+export function LoginForm({ ssoName }: { ssoName?: string }) {
   const { t, labels, getErrorMessage } = useMessages();
   const router = useRouter();
+  const search = useSearchParams();
+  const { post } = useApi();
   const { mutateAsync, error } = useUpdateQuery('/auth/login');
+  const ssoError = search.get('error');
 
   const handleSubmit = async (data: any) => {
     await mutateAsync(data, {
@@ -34,6 +39,17 @@ export function LoginForm() {
     });
   };
 
+  const handleSso = async () => {
+    const basePath = process.env.basePath || '';
+    const { url } = await post('/auth/sign-in/sso', {
+      providerId: SSO_PROVIDER_ID,
+      callbackURL: `${basePath}/`,
+      errorCallbackURL: `${basePath}/login`,
+    });
+
+    window.location.href = url;
+  };
+
   return (
     <Column justifyContent="center" alignItems="center" gap="6">
       <Icon size="lg">
@@ -42,7 +58,9 @@ export function LoginForm() {
       <Heading>umami</Heading>
       <Form
         onSubmit={handleSubmit}
-        error={getErrorMessage(error)}
+        error={getErrorMessage(
+          error ?? (ssoError ? Object.assign(new Error(ssoError), { code: ssoError }) : undefined),
+        )}
         defaultValues={{ username: '', password: '' }}
         style={{ minWidth: 300 }}
       >
@@ -68,6 +86,11 @@ export function LoginForm() {
             {t(labels.login)}
           </FormSubmitButton>
         </FormButtons>
+        {ssoName && (
+          <Button data-test="button-sso" type="button" onClick={handleSso}>
+            {t(labels.signInWith, { name: ssoName })}
+          </Button>
+        )}
       </Form>
     </Column>
   );
