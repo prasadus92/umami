@@ -270,6 +270,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/auth/{all}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Complete single sign-on
+     * @description Serves GET /api/auth/sso/callback/oidc, where the OpenID Connect provider returns after sign-in. Sets the session cookie and redirects. Returns 404 when single sign-on is off.
+     */
+    get: operations['getAuthAll'];
+    put?: never;
+    /**
+     * Start single sign-on
+     * @description Serves POST /api/auth/sign-in/sso, which returns the URL to sign in with the OpenID Connect provider set by the SSO_* environment variables. Returns 404 when single sign-on is off.
+     */
+    post: operations['postAuthAll'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/login': {
     parameters: {
       query?: never;
@@ -1233,7 +1257,7 @@ export interface paths {
     put?: never;
     /**
      * Update a user
-     * @description Updates a user's password. Administrators can also change the username and role.
+     * @description Updates a user's password. Administrators can also change the username, role and email.
      */
     post: operations['updateUser'];
     /**
@@ -5379,6 +5403,50 @@ export interface operations {
            *     }
            */
           'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getAuthAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        all: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response. The response shape is inferred as free-form because the handler does not expose a reusable response schema. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
+        };
+      };
+    };
+  };
+  postAuthAll: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        all: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful response. The response shape is inferred as free-form because the handler does not expose a reusable response schema. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': unknown;
         };
       };
     };
@@ -12057,6 +12125,7 @@ export interface operations {
               /** @description ID of the associated user. */
               userId: string;
             }[];
+            email: string;
             /** @description Unique identifier of the resource. */
             id: string;
             /** @description Tracked links associated with the user. */
@@ -12343,6 +12412,7 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': {
+          email?: string | '';
           /** @description Password used to authenticate the account. */
           password?: string;
           /**

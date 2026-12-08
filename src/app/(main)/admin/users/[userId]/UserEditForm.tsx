@@ -44,6 +44,9 @@ export function UserEditForm({ userId, onSave }: { userId: string; onSave?: () =
       <FormField name="username" label={t(labels.username)}>
         <TextField data-test="input-username" />
       </FormField>
+      <FormField name="email" label={t(labels.email)}>
+        <TextField data-test="input-email" />
+      </FormField>
       <FormField
         name="password"
         label={t(labels.password)}

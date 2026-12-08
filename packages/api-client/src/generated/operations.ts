@@ -5694,7 +5694,7 @@ export abstract class GeneratedUmamiClient {
 
   /**
    * Update a user
-   * Updates a user's password. Administrators can also change the username and role.
+   * Updates a user's password. Administrators can also change the username, role and email.
    * `POST /api/users/{userId}`
    */
   updateUser(

@@ -38,6 +38,7 @@ async function findUser(criteria: Prisma.UserFindUniqueArgs, options: GetUserOpt
     select: {
       id: true,
       username: true,
+      email: true,
       password: includePassword,
       role: true,
       createdAt: true,
@@ -59,6 +60,10 @@ export async function getUser(userId: string, options: GetUserOptions = {}) {
 
 export async function getUserByUsername(username: string, options: GetUserOptions = {}) {
   return findUser({ where: { username: username.toLowerCase() } }, options);
+}
+
+export async function getUserByEmail(email: string, options: GetUserOptions = {}) {
+  return findUser({ where: { email: email.toLowerCase() } }, options);
 }
 
 export async function getUsers(

@@ -194,6 +194,9 @@ const operation2 = defineOperation({
                   type: 'boolean',
                   description: 'Whether two-factor authentication is required.',
                 },
+                email: {
+                  type: 'string',
+                },
                 websites: {
                   type: 'array',
                   items: {
@@ -1119,6 +1122,7 @@ const operation2 = defineOperation({
                 'password',
                 'role',
                 'twoFactorRequired',
+                'email',
                 'websites',
                 'createdBy',
                 'links',
@@ -1166,7 +1170,8 @@ const operation3 = defineOperation({
   operation: {
     operationId: 'updateUser',
     summary: 'Update a user',
-    description: "Updates a user's password. Administrators can also change the username and role.",
+    description:
+      "Updates a user's password. Administrators can also change the username, role and email.",
     tags: ['Users'],
     parameters: [
       {
@@ -1201,6 +1206,18 @@ const operation3 = defineOperation({
                 type: 'string',
                 enum: ['admin', 'user', 'view-only'],
                 description: 'Permission role assigned to the user.',
+              },
+              email: {
+                anyOf: [
+                  {
+                    type: 'string',
+                    format: 'email',
+                    maxLength: 320,
+                  },
+                  {
+                    const: '',
+                  },
+                ],
               },
             },
           },

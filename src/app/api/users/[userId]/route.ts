@@ -5,7 +5,13 @@ import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound, ok, unauthorized } from '@/lib/response';
 import { userRoleParam } from '@/lib/schema';
 import { canDeleteUser, canUpdateUser, canViewUser } from '@/permissions';
-import { deleteUser, getUser, getUserByUsername, updateUser } from '@/queries/prisma';
+import {
+  deleteUser,
+  getUser,
+  getUserByEmail,
+  getUserByUsername,
+  updateUser,
+} from '@/queries/prisma';
 
 export async function GET(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   const { auth, error } = await parseRequest(request);
@@ -30,6 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
     username: z.string().max(255).optional(),
     password: z.string().min(8).max(255).optional(),
     role: userRoleParam.optional(),
+    email: z.union([z.email().max(320), z.literal('')]).optional(),
   });
 
   const { auth, body, error } = await parseRequest(request, schema);
@@ -44,7 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
     return unauthorized();
   }
 
-  const { username, password, role } = body;
+  const { username, password, role, email } = body;
 
   const user = await getUser(userId);
 
@@ -68,12 +75,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
     data.username = username.toLowerCase();
   }
 
+  // Single sign-on links an account by this email, so only an admin sets it.
+  if (email !== undefined && auth.user.isAdmin) {
+    data.email = email ? email.toLowerCase() : null;
+  }
+
   // Check when username changes
   if (data.username && user.username !== data.username) {
     const existingUser = await getUserByUsername(data.username);
 
     if (existingUser && existingUser.id !== userId) {
       return badRequest({ message: 'User already exists' });
+    }
+  }
+
+  if (data.email && user.email !== data.email) {
+    const existingUser = await getUserByEmail(data.email, { showDeleted: true });
+
+    if (existingUser && existingUser.id !== userId) {
+      return badRequest({ message: 'Email already in use' });
     }
   }
 

@@ -391,7 +391,7 @@ export const operationDescriptions: Record<string, OperationDescription> = {
   },
   'POST /api/users/{userId}': {
     summary: 'Update a user',
-    description: "Updates a user's password. Administrators can also change the username and role.",
+    description: "Updates a user's password. Administrators can also change the username, role and email.",
   },
   'GET /api/users/{userId}/teams': {
     summary: "List a user's teams",
