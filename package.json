@@ -91,6 +91,7 @@
     "@umami/mcp": "workspace:*",
     "@umami/react-zen": "^1.0.17",
     "bcryptjs": "^3.0.2",
+    "better-auth": "1.7.30",
     "chalk": "^6.0.1",
     "colord": "^2.14.0",
     "date-fns": "^4.4.0",
