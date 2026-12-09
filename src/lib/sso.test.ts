@@ -25,6 +25,8 @@ function resolve(database: ReturnType<typeof createDatabase>, claims: Row, accou
       providerId: 'oidc',
       accountKey: { issuer: 'https://idp.example.com', accountId },
       verifiedIdTokenClaims: claims,
+      providerClaims: {},
+      providerUser: { email: claims.email, emailVerified: false, name: '' },
     } as any,
     { database: database as any },
   );
@@ -38,6 +40,7 @@ beforeEach(() => {
   vi.stubEnv('SSO_AUTO_CREATE', '');
   vi.stubEnv('SSO_ALLOWED_DOMAINS', '');
   vi.stubEnv('SSO_DEFAULT_ROLE', '');
+  vi.stubEnv('SSO_TRUST_EMAIL', '');
 });
 
 afterEach(() => {
@@ -101,6 +104,27 @@ describe('resolveSsoUser', () => {
     await expect(resolve(database, { email: 'bob@example.com' })).resolves.toEqual({
       action: 'reject',
       code: 'sso-email-not-verified',
+    });
+  });
+
+  test('accepts email_verified sent as a string', async () => {
+    const database = createDatabase({ users: [{ id: 'user-1', email: 'bob@example.com' }] });
+
+    await expect(
+      resolve(database, { email: 'bob@example.com', email_verified: 'true' }),
+    ).resolves.toMatchObject({
+      action: 'link',
+      userId: 'user-1',
+    });
+  });
+
+  test('trusts an unverified email when the admin sets SSO_TRUST_EMAIL', async () => {
+    vi.stubEnv('SSO_TRUST_EMAIL', '1');
+    const database = createDatabase({ users: [{ id: 'user-1', email: 'bob@example.com' }] });
+
+    await expect(resolve(database, { email: 'bob@example.com' })).resolves.toMatchObject({
+      action: 'link',
+      userId: 'user-1',
     });
   });
 

@@ -47,13 +47,28 @@ export function getSsoProvider() {
   };
 }
 
+// Some providers, such as Cloudflare Access and Microsoft Entra, never send email_verified. SSO_TRUST_EMAIL is for an
+// admin who vouches for every email their provider issues.
+function isEmailVerified(input: SSOUserResolutionInput) {
+  if (process.env.SSO_TRUST_EMAIL) {
+    return true;
+  }
+
+  if (input.protocol !== 'oidc') {
+    return false;
+  }
+
+  return [input.verifiedIdTokenClaims.email_verified, input.providerClaims.email_verified].some(
+    value => value === true || value === 'true',
+  );
+}
+
 // Runs inside Better Auth's sign-in transaction. Its user model maps `name` to Umami's username.
 export async function resolveSsoUser(
   input: SSOUserResolutionInput,
   { database }: SSOUserResolutionContext,
 ): Promise<SSOUserResolution> {
-  const { providerId, accountKey } = input;
-  const claims = input.protocol === 'oidc' ? input.verifiedIdTokenClaims : {};
+  const { providerId, accountKey, providerUser } = input;
 
   const account = await database.findOne<{ userId: string }>({
     model: 'account',
@@ -67,7 +82,7 @@ export async function resolveSsoUser(
     return { action: 'link', userId: account.userId, profile: 'preserve' };
   }
 
-  const email = claims.email_verified === true ? String(claims.email ?? '').toLowerCase() : '';
+  const email = isEmailVerified(input) ? String(providerUser.email ?? '').toLowerCase() : '';
 
   if (!email) {
     return { action: 'reject', code: 'sso-email-not-verified' };
